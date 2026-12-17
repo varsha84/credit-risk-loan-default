@@ -13,35 +13,67 @@ The **Loan Risk Check** page lets you type a customer, click **Test this custome
 ## How it works (flow)
 
 ```mermaid
-flowchart LR
-    A[LendingClub CSV<br/>data/] --> B[Notebook<br/>01_data_cleaning_and_models.ipynb]
-    B -->|last cell saves| C[backend/<br/>4 models + prep.json]
-    C --> D[predict.py<br/>scores one customer]
-    D --> E[server.py<br/>API on port 8000]
-    F[frontend/index.html<br/>form + result page] -->|customer details| E
-    E -->|4 chances + advice| F
+flowchart TD
+    subgraph PART_A["PART A: Build the models (once, in the notebook)"]
+        A1["Data<br/>LendingClub loans"] --> A2["Notebook cells 1 to 19<br/>clean data and train 4 models"]
+        A2 --> A3["Notebook cell 20<br/>save the 4 models in backend/"]
+    end
+    subgraph PART_B["PART B: Test a customer (every click)"]
+        B1["Page: frontend/index.html<br/>type customer and click Test"] --> B2["backend/server.py<br/>receives the customer"]
+        B2 --> B3["backend/predict.py<br/>asks all 4 models"]
+        B3 --> B4["Answer goes back to the page<br/>APPROVE, MANUAL REVIEW or DECLINE"]
+    end
+    A3 -. "saved model files" .-> B3
 ```
 
-In words:
-1. The notebook cleans the data, trains the four models and checks them on 2015 loans.
-2. Its last cell saves the models into `backend/`.
-3. `predict.py` loads the models and scores one customer with all four.
-4. `server.py` gives this as an API: `POST /api/check`.
-5. `index.html` sends the form to the API and shows the result.
+**Part A** happens once, on your PC, when you run the notebook.
+**Part B** happens every time someone clicks **Test this customer**.
+The link between them is the saved model files in `backend/`.
 
-## Each file and what it does
+## What happens when you click "Test this customer"
 
-| File | What it does | Connected to |
-|---|---|---|
-| `notebooks/01_data_cleaning_and_models.ipynb` | Main code. Loads data, cleans, date split (train 2012-2014, test 2015), trains 4 models, results table, risk bands. Last cell saves the models. | Writes into `backend/` |
-| `backend/xgb_model.json` | Trained XGBoost model | Read by `predict.py` |
-| `backend/models/*.joblib` | Trained Logistic Regression, Random Forest, Neural Network | Read by `predict.py` |
-| `backend/prep.json` | Column names, median values (for empty inputs), real default rate per risk band | Read by `predict.py` |
-| `backend/predict.py` | Turns the form into the 37 model columns, scores with 4 models, finds the risk band and the main reasons | Used by `server.py` |
-| `backend/server.py` | Small web API (port 8000). Checks the numbers, calls `predict.py`, sends JSON back | Called by `index.html` |
-| `frontend/index.html` | The page: sample customers, form, advice banner, four model cards, reasons | Calls `server.py` |
-| `docs/` | Screenshots, `inputs.md` (form field to column map), `notebook_last_cell.py` | Documentation |
-| `requirements.txt` | Python packages | Used for setup |
+1. **The page** (`frontend/index.html`) collects the numbers from the form and sends them to the server.
+2. **The server** (`backend/server.py`) checks the numbers (for example, credit score must be between 600 and 850) and passes them on.
+3. **The predictor** (`backend/predict.py`) turns the numbers into the same 37 columns the models learned from, and asks all four models: "what is the chance this loan is not repaid?"
+4. **The server** sends the four answers back.
+5. **The page** shows the average, the advice (APPROVE, MANUAL REVIEW or DECLINE), the four model cards, and the main reasons.
+
+## Each file, in simple words
+
+### `notebooks/01_data_cleaning_and_models.ipynb` (PART A, the main code)
+This is where the models are made. Think of it as the kitchen: it takes raw loan data and cooks four models.
+
+| Notebook cells | What they do |
+|---|---|
+| 1 to 4 | Load the loan data and look at it |
+| 5 to 10 | Clean the data, keep only 2012 to 2015 loans, split into train (2012 to 2014) and test (2015), fill empty values with the median |
+| 11 to 15 | Train the models: Logistic Regression, Random Forest, XGBoost, Neural Network |
+| 16 to 19 | Show the results table, the cut-off table, the risk bands and the chart |
+| 20 | **Save the four models into `backend/`** so the page can use them |
+
+### `backend/xgb_model.json` and `backend/models/*.joblib` (the saved models)
+These are the four trained models, saved as files. Think of them as the finished dishes. Cell 20 creates them. `predict.py` opens them.
+
+### `backend/prep.json` (the notes)
+A small notes file made by cell 20. It holds the column names, the median values to use when something is empty, and the real "not repaid" rate for each risk band.
+
+### `backend/predict.py` (PART B, the brain)
+It takes one customer and gives the answer. Inside:
+- `make_row` turns the 17 form numbers into the 37 columns the models know.
+- `check_customer` asks all four models and finds the risk band (Low, Medium, High).
+- It also finds the main reasons, which show what makes the loan riskier or safer.
+
+### `backend/server.py` (PART B, the door)
+A small web server on port 8000. The page knocks on this door with `POST /api/check`. It checks the numbers, calls `predict.py`, and sends the answer back.
+
+### `frontend/index.html` (PART B, the page)
+What the user sees. It has the form, the three sample customers, the colour advice banner, the four model cards and the reasons. It talks to `server.py`.
+
+### `docs/`
+Screenshots, `inputs.md` (which form field matches which notebook column) and `notebook_last_cell.py` (the code of cell 20).
+
+### `requirements.txt`
+The list of Python packages to install.
 
 ## Risk bands and advice
 
@@ -52,7 +84,6 @@ In words:
 | above 25% | High | DECLINE |
 
 The advice uses the **average of the four models**. The page also says how close the four models are.
-Reasons come from XGBoost (SHAP) and show what makes the loan riskier or safer than an average customer.
 
 ## Results (2015 test loans, cut-off 0.20)
 
@@ -88,9 +119,17 @@ python -m pip install -r requirements.txt
 
 ## Screenshots
 
-| Safer customer | In-between customer | Riskier customer |
-|---|---|---|
-| ![Approve](docs/app_approve.png) | ![Review](docs/app_review.png) | ![Decline](docs/app_decline.png) |
+**Safer customer: APPROVE**
+
+![Approve](docs/app_approve.png)
+
+**In-between customer: MANUAL REVIEW**
+
+![Review](docs/app_review.png)
+
+**Riskier customer: DECLINE**
+
+![Decline](docs/app_decline.png)
 
 More: [docs/inputs.md](docs/inputs.md) shows how each form field maps to a notebook column.
 
