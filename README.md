@@ -13,17 +13,27 @@ The **Loan Risk Check** page lets you type a customer, click **Test this custome
 ## How it works (flow)
 
 ```mermaid
-flowchart TD
+flowchart TB
     subgraph PART_A["PART A: Build the models (once, in the notebook)"]
-        A1["Data<br/>LendingClub loans"] --> A2["Notebook cells 1 to 19<br/>clean data and train 4 models"]
-        A2 --> A3["Notebook cell 20<br/>save the 4 models in backend/"]
+        direction LR
+        A1["LendingClub CSV<br/>data/ folder"] --> A2["01_data_cleaning_and_models<br/>cells 1-19: clean, train, test"]
+        A2 --> A3["Cell 20<br/>saves 4 models into backend/"]
+        A3 --> A4["Saved models<br/>xgb_model.json, models/, prep.json"]
     end
-    subgraph PART_B["PART B: Test a customer (every click)"]
-        B1["Page: frontend/index.html<br/>type customer and click Test"] --> B2["backend/server.py<br/>receives the customer"]
-        B2 --> B3["backend/predict.py<br/>asks all 4 models"]
-        B3 --> B4["Answer goes back to the page<br/>APPROVE, MANUAL REVIEW or DECLINE"]
+    subgraph PART_B["PART B: Test a customer (every click on Test)"]
+        direction LR
+        B1["index.html<br/>the page, port 5500"] <--> B2["server.py<br/>the door, port 8000"]
+        B2 <--> B3["predict.py<br/>asks all 4 models"]
+        B3 <--> B4["Saved models<br/>loaded by predict.py"]
     end
-    A3 -. "saved model files" .-> B3
+    PART_A -. "same files" .-> PART_B
+
+    classDef a fill:#eaf3fc,stroke:#8ab8e0,color:#25496e
+    classDef b fill:#fff1de,stroke:#e9a85c,color:#6e4310
+    class A1,A2,A3,A4 a
+    class B1,B2,B3,B4 b
+    style PART_A fill:#f4f9fe,stroke:#cfe2f5,color:#2f5f8f
+    style PART_B fill:#fff9f1,stroke:#f3dcbc,color:#9a5b13
 ```
 
 **Part A** happens once, on your PC, when you run the notebook.
