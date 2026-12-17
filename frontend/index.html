@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan Risk Check · Nordhavn Bank</title>
+<style>
+  :root {
+    --navy: #0B2545; --navy2: #13315C; --ink: #1B2A3B; --muted: #5B6B7F; --line: #DDE4EC;
+    --bg: #F2F5F9; --card: #FFFFFF;
+    --green: #1E8E5A; --green-soft: #E2F5EC;
+    --amber: #B7791F; --amber-soft: #FFF1D3;
+    --red: #C0392B; --red-soft: #FCE8E5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.45; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 50px; }
+
+  .top { background: linear-gradient(120deg, var(--navy), var(--navy2)); color: #fff; border-radius: 16px;
+         padding: 22px 28px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 26px; letter-spacing: .2px; }
+  .top p { margin: 4px 0 0; color: #C5D3E6; font-size: 14px; }
+  .brand { font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; color: #9FB4D0; font-weight: 700; margin-bottom: 4px; }
+  .status { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.12); }
+  .status i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #999; margin-right: 7px; }
+  .status.ok i { background: #4ADE80; } .status.bad i { background: #F87171; }
+
+  .layout { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; margin-top: 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+
+  .samples { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .sample { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .sample:hover { border-color: var(--navy); }
+  .sample.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .section { margin-top: 18px; }
+  .section h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.3px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .section h3 b { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .field .hint { font-weight: 400; color: var(--muted); }
+  .field input[type=number], .field select { width: 100%; padding: 9px 10px; border: 1px solid #C9D3DF; border-radius: 8px; font-size: 15px; background: #fff; color: var(--ink); }
+  .field input:focus, .field select:focus { outline: 2px solid #8FB0DD; border-color: #8FB0DD; }
+  .range { display: flex; align-items: center; gap: 10px; }
+  .range input { flex: 1; accent-color: var(--navy); }
+  .range output { min-width: 38px; text-align: right; font-weight: 700; }
+  .full { grid-column: 1 / -1; }
+
+  button.test { margin-top: 22px; width: 100%; padding: 15px; border: 0; border-radius: 12px; font-size: 18px; font-weight: 700;
+                color: #fff; background: var(--navy); cursor: pointer; letter-spacing: .3px; }
+  button.test:hover { background: var(--navy2); }
+  button.test:disabled { background: #7C8DA3; cursor: wait; }
+
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty .icon { font-size: 44px; }
+  .verdict { border-radius: 14px; padding: 20px 22px; display: flex; gap: 16px; align-items: center; }
+  .verdict .sym { width: 58px; height: 58px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; color: #fff; }
+  .verdict .label { font-size: 13px; text-transform: uppercase; letter-spacing: 1.3px; font-weight: 700; opacity: .85; }
+  .verdict .big { font-size: 32px; font-weight: 800; line-height: 1.1; }
+  .verdict .why { font-size: 14px; margin-top: 4px; }
+  .v-Low    { background: var(--green-soft); color: #145C3B; } .v-Low .sym { background: var(--green); }
+  .v-Medium { background: var(--amber-soft); color: #7A4F0A; } .v-Medium .sym { background: var(--amber); }
+  .v-High   { background: var(--red-soft);   color: #8E2A20; } .v-High .sym { background: var(--red); }
+
+  .block { margin-top: 20px; }
+  .block h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.3px; color: var(--muted); }
+  .estimate { font-size: 15px; }
+  .estimate b { font-size: 22px; }
+
+  .mcards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  @media (max-width: 520px) { .mcards { grid-template-columns: 1fr; } }
+  .mc { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; border-top: 5px solid var(--line); }
+  .mc.m-Low { border-top-color: var(--green); } .mc.m-Medium { border-top-color: var(--amber); } .mc.m-High { border-top-color: var(--red); }
+  .mc .mn { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .mc .mp { font-size: 30px; font-weight: 800; line-height: 1.15; }
+  .mc .mp small { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .mc .bar { height: 8px; border-radius: 4px; background: #E8EDF3; margin: 6px 0 8px; position: relative; overflow: hidden; }
+  .mc .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+  .mc .dec { font-size: 13px; font-weight: 700; }
+  .d-Low { color: #145C3B; } .d-Medium { color: #7A4F0A; } .d-High { color: #8E2A20; }
+  .agree { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: #EEF3FA; font-size: 14px; }
+
+  .reasons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 520px) { .reasons { grid-template-columns: 1fr; } }
+  .reasons h5 { margin: 0 0 6px; font-size: 13px; }
+  .reasons .r { font-size: 14px; padding: 5px 0; display: flex; gap: 8px; }
+  .reasons .up { color: var(--red); } .reasons .down { color: var(--green); }
+  .small { font-size: 12.5px; color: var(--muted); }
+  .error { background: var(--red-soft); color: #8E2A20; border-radius: 12px; padding: 16px 18px; font-size: 14px; }
+  .error code { background: #fff; padding: 2px 6px; border-radius: 5px; }
+  footer { margin-top: 26px; font-size: 13px; color: var(--muted); text-align: center; }
+  footer a { color: var(--navy); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <div class="brand">Nordhavn Bank · Credit Risk</div>
+      <h1>Loan Risk Check</h1>
+      <p>Enter the customer details, click Test, and see if the loan looks safe, needs a look, or is risky.</p>
+    </div>
+    <div class="status" id="status"><i></i><span>Checking backend…</span></div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2>Customer details</h2>
+      <p class="sub">Type the numbers, or start from a sample customer.</p>
+      <div class="samples" id="samples"></div>
+      <form id="form" autocomplete="off">
+        <div class="section"><h3><b>1</b> The loan</h3><div class="grid2" id="secLoan"></div></div>
+        <div class="section"><h3><b>2</b> The customer</h3><div class="grid2" id="secPerson"></div></div>
+        <div class="section"><h3><b>3</b> Credit history</h3><div class="grid2" id="secCredit"></div></div>
+        <button class="test" id="go" type="submit">Test this customer</button>
+      </form>
+    </div>
+
+    <div id="result">
+      <div class="card empty">
+        <div class="icon">📋</div>
+        <h2>No result yet</h2>
+        <p class="sub">Fill in the customer on the left and click <b>Test this customer</b>.<br>
+          Four models will each give an estimate, and you will see if they agree.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Nordhavn Bank and all customers here are fictional. This tool only helps: a person makes the final decision.<br>
+    Learning project by Varsha Verma and Jyoti Kumari · <a href="https://github.com/varsha84/credit-risk-loan-default">GitHub</a>
+  </footer>
+</div>
+
+<script>
+const API = 'http://localhost:8000';          // the backend (backend/server.py)
+
+const DECISION = {
+  Low:    { word: 'APPROVE',       symbol: '✓', risk: 'Low risk',    line: 'This loan looks safe. Most customers like this repay.' },
+  Medium: { word: 'MANUAL REVIEW', symbol: '!', risk: 'Medium risk', line: 'Not clear. A person should look at this loan before deciding.' },
+  High:   { word: 'DECLINE',       symbol: '✕', risk: 'High risk',   line: 'This loan looks risky. Many customers like this did not repay.' },
+};
+const REAL_RATE = { Low: 10, Medium: 22, High: 40 };     // from the 2015 test (notebook cell 18)
+const bandOf = c => c <= 0.15 ? 'Low' : c <= 0.25 ? 'Medium' : 'High';
+const COLOR = { Low: '#34A56F', Medium: '#E3A92E', High: '#D2503F' };
+
+const PURPOSE = ['car', 'credit_card', 'debt_consolidation', 'home_improvement', 'house', 'major_purchase',
+  'medical', 'moving', 'other', 'renewable_energy', 'small_business', 'vacation', 'wedding'];
+const SAMPLES = {
+  'Safer customer': { loan_amnt: 8000, term: 36, annual_inc: 95000, emp_length: 10, home_ownership: 'MORTGAGE',
+    verification_status: 'Verified', purpose: 'credit_card', dti: 9, fico: 760, delinq_2yrs: 0, inq_last_6mths: 0,
+    open_acc: 9, pub_rec: 0, revol_bal: 6000, revol_util: 20, total_acc: 28, credit_history_years: 22 },
+  'In-between customer': { loan_amnt: 15000, term: 36, annual_inc: 55000, emp_length: 4, home_ownership: 'RENT',
+    verification_status: 'Source Verified', purpose: 'debt_consolidation', dti: 22, fico: 680, delinq_2yrs: 0,
+    inq_last_6mths: 1, open_acc: 11, pub_rec: 0, revol_bal: 14000, revol_util: 65, total_acc: 20, credit_history_years: 12 },
+  'Riskier customer': { loan_amnt: 25000, term: 60, annual_inc: 38000, emp_length: 1, home_ownership: 'RENT',
+    verification_status: 'Verified', purpose: 'small_business', dti: 30, fico: 665, delinq_2yrs: 2, inq_last_6mths: 4,
+    open_acc: 14, pub_rec: 1, revol_bal: 18000, revol_util: 90, total_acc: 15, credit_history_years: 6 },
+};
+const FIELDS = {
+  secLoan: [
+    ['loan_amnt', 'Loan amount ($)', 'number', { min: 500, max: 40000, step: 500 }],
+    ['term', 'Loan length', 'select', { options: [[36, '36 months'], [60, '60 months']] }],
+    ['purpose', 'Why is the loan needed?', 'select', { options: PURPOSE.map(p => [p, p.replace(/_/g, ' ')]), full: true }],
+  ],
+  secPerson: [
+    ['annual_inc', 'Yearly income ($)', 'number', { min: 0, max: 1000000, step: 1000 }],
+    ['emp_length', 'Years in current job', 'range', { min: 0, max: 10, step: 1, hint: '10 = 10 or more' }],
+    ['home_ownership', 'Home', 'select', { options: ['MORTGAGE', 'RENT', 'OWN', 'OTHER'].map(h => [h, h.toLowerCase()]) }],
+    ['verification_status', 'Income checked by bank?', 'select', { options: ['Not Verified', 'Source Verified', 'Verified'].map(v => [v, v]) }],
+  ],
+  secCredit: [
+    ['fico', 'Credit score (FICO)', 'range', { min: 600, max: 850, step: 1, full: true }],
+    ['dti', 'Debt-to-income (%)', 'number', { min: 0, max: 100, step: 0.5 }],
+    ['credit_history_years', 'Years since first credit', 'number', { min: 0, max: 60, step: 0.5 }],
+    ['delinq_2yrs', 'Late payments, last 2 years', 'number', { min: 0, max: 40, step: 1 }],
+    ['inq_last_6mths', 'Credit checks, last 6 months', 'number', { min: 0, max: 40, step: 1 }],
+    ['open_acc', 'Open credit accounts', 'number', { min: 0, max: 100, step: 1 }],
+    ['total_acc', 'All credit accounts ever', 'number', { min: 1, max: 200, step: 1 }],
+    ['pub_rec', 'Public records (bankruptcy)', 'number', { min: 0, max: 20, step: 1 }],
+    ['revol_bal', 'Credit card balance ($)', 'number', { min: 0, max: 1000000, step: 500 }],
+    ['revol_util', 'Credit card limit used (%)', 'number', { min: 0, max: 150, step: 1 }],
+  ],
+};
+const ALL_FIELDS = Object.values(FIELDS).flat();
+
+function buildField([name, label, type, x]) {
+  const d = document.createElement('div');
+  d.className = 'field' + (x.full ? ' full' : '');
+  const hint = x.hint ? ` <span class="hint">(${x.hint})</span>` : '';
+  let control;
+  if (type === 'select') control = `<select id="${name}">${x.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+  else if (type === 'range') control = `<div class="range"><input type="range" id="${name}" min="${x.min}" max="${x.max}" step="${x.step}"><output id="${name}_out"></output></div>`;
+  else control = `<input type="number" id="${name}" min="${x.min}" max="${x.max}" step="${x.step}" required>`;
+  d.innerHTML = `<label for="${name}">${label}${hint}</label>${control}`;
+  return d;
+}
+Object.entries(FIELDS).forEach(([sec, list]) => list.forEach(f => document.getElementById(sec).appendChild(buildField(f))));
+['emp_length', 'fico'].forEach(n => {
+  const i = document.getElementById(n), o = document.getElementById(n + '_out');
+  i.addEventListener('input', () => { o.textContent = i.value; });
+});
+function fill(values) {
+  Object.entries(values).forEach(([k, v]) => {
+    const el = document.getElementById(k); if (!el) return;
+    el.value = v;
+    const o = document.getElementById(k + '_out'); if (o) o.textContent = v;
+  });
+}
+Object.keys(SAMPLES).forEach((name, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'sample'; b.textContent = name;
+  b.onclick = () => { document.querySelectorAll('.sample').forEach(s => s.classList.remove('on')); b.classList.add('on'); fill(SAMPLES[name]); };
+  document.getElementById('samples').appendChild(b);
+  if (i === 1) { b.classList.add('on'); fill(SAMPLES[name]); }
+});
+
+function readForm() {
+  const v = {};
+  ALL_FIELDS.forEach(([name, , type]) => {
+    const el = document.getElementById(name);
+    v[name] = (type === 'select' && name !== 'term') ? el.value : Number(el.value);
+  });
+  v.initial_list_status = 'f';
+  v.application_type = 'Individual';
+  v.model = 'XGBoost';                 // XGBoost gives the main reasons; all four models are always returned
+  return v;
+}
+
+const money = n => '$' + Number(n).toLocaleString('en-US');
+function reasonLabels(v) {
+  return {
+    loan_amnt: `Loan amount (${money(v.loan_amnt)})`, term: `Loan length (${v.term} months)`, emp_length: `Years in job (${v.emp_length})`,
+    annual_inc: `Yearly income (${money(v.annual_inc)})`, dti: `Debt-to-income (${Math.round(v.dti)}%)`, delinq_2yrs: `Late payments (${v.delinq_2yrs})`,
+    fico: `Credit score (${v.fico})`, inq_last_6mths: `Credit checks (${v.inq_last_6mths} in 6 months)`, open_acc: `Open accounts (${v.open_acc})`,
+    pub_rec: `Public records (${v.pub_rec})`, revol_bal: `Card balance (${money(v.revol_bal)})`, revol_util: `Card limit used (${Math.round(v.revol_util)}%)`,
+    total_acc: `All accounts (${v.total_acc})`, credit_history_years: `Credit history (${v.credit_history_years} years)`,
+    home_ownership: `Home (${v.home_ownership.toLowerCase()})`, verification_status: `Income check (${v.verification_status.toLowerCase()})`,
+    purpose: `Reason for loan (${v.purpose.replace(/_/g, ' ')})`,
+  };
+}
+
+function render(r, v) {
+  const names = Object.keys(r.all_models);
+  const chances = names.map(n => r.all_models[n].chance);
+  const avg = chances.reduce((a, b) => a + b, 0) / chances.length;
+  const lo = Math.min(...chances), hi = Math.max(...chances);
+  const band = bandOf(avg), D = DECISION[band];
+  const votes = names.filter(n => r.all_models[n].band === band).length;
+  const spread = Math.round((hi - lo) * 100);
+
+  let agree;
+  if (votes === names.length) {
+    agree = `<b>All 4 models agree: ${D.risk.toLowerCase()}.</b> ` + (spread <= 8 ? 'Their estimates are very close, so this is a strong answer.'
+      : spread <= 15 ? 'Their estimates are fairly close, so this is a good answer.'
+      : 'The % is different in each model, but they all give the same advice. The advice is clear, the % is rough.');
+  } else if (votes >= 3) {
+    agree = `<b>${votes} of 4 models say ${D.risk.toLowerCase()}.</b> The other model is near the border, so this is a fairly good answer.`;
+  } else {
+    agree = `<b>The models disagree</b> (only ${votes} of 4 say ${D.risk.toLowerCase()}). This customer is near a border, so a person should look at it.`;
+  }
+
+  const labels = reasonLabels(v);
+  const entries = Object.entries(r.factors).filter(([k]) => labels[k]);
+  const up = entries.filter(([, x]) => x > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => labels[k]);
+  const down = entries.filter(([, x]) => x < -0.05).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([k]) => labels[k]);
+  const list = (items, cls, sign) => items.length ? items.map(t => `<div class="r"><span class="${cls}">${sign}</span><span>${t}</span></div>`).join('') : '<div class="small">none</div>';
+
+  const cards = names.map(n => {
+    const m = r.all_models[n], d = DECISION[m.band];
+    return `<div class="mc m-${m.band}"><div class="mn">${n}</div>
+      <div class="mp">${Math.round(m.chance * 100)}% <small>not repaid</small></div>
+      <div class="bar"><i style="width:${Math.min(m.chance * 100, 100)}%;background:${COLOR[m.band]}"></i></div>
+      <div class="dec d-${m.band}">${d.word} · ${d.risk}</div></div>`;
+  }).join('');
+
+  document.getElementById('result').innerHTML = `
+    <div class="card">
+      <h2>Result</h2>
+      <div class="verdict v-${band}" style="margin-top:12px">
+        <div class="sym">${D.symbol}</div>
+        <div>
+          <div class="label">Our advice</div>
+          <div class="big">${D.word}</div>
+          <div class="why">${D.risk}. ${D.line}</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h4>Estimate</h4>
+        <div class="estimate">About <b>${Math.round(avg * 100)}%</b> chance that this loan is <b>not repaid</b>
+          <span class="small">(models say ${Math.round(lo * 100)}% to ${Math.round(hi * 100)}%)</span></div>
+        <div class="small" style="margin-top:4px">In our 2015 test, about ${REAL_RATE[band]} of every 100 loans in the ${band.toLowerCase()}-risk group were really not repaid.</div>
+      </div>
+
+      <div class="block">
+        <h4>Each model's own answer for this customer</h4>
+        <div class="mcards">${cards}</div>
+        <div class="agree">${agree}</div>
+        <div class="small" style="margin-top:8px">Low risk: up to 15% · Medium: 15% to 25% · High: above 25%</div>
+      </div>
+
+      <div class="block">
+        <h4>Main reasons</h4>
+        <div class="reasons">
+          <div><h5>Make it riskier</h5>${list(up, 'up', '▲')}</div>
+          <div><h5>Make it safer</h5>${list(down, 'down', '▼')}</div>
+        </div>
+        <div class="small" style="margin-top:8px">Compared with an average customer. Reasons come from the XGBoost model. They are patterns from past loans, not proof of cause.</div>
+      </div>
+    </div>`;
+}
+
+document.getElementById('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('go'), v = readForm();
+  btn.disabled = true; btn.textContent = 'Testing…';
+  try {
+    const res = await fetch(API + '/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Something went wrong');
+    render(data, v);
+    if (window.innerWidth <= 900) document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    document.getElementById('result').innerHTML = `<div class="card"><div class="error">` + (err instanceof TypeError
+      ? '<b>The backend is not running.</b><br>Open a terminal in the project folder and run <code>python backend/server.py</code>, then click Test again.'
+      : err.message) + `</div></div>`;
+  }
+  btn.disabled = false; btn.textContent = 'Test this customer';
+});
+
+(async () => {
+  const s = document.getElementById('status');
+  try { await fetch(API); s.className = 'status ok'; s.querySelector('span').textContent = 'Backend connected'; }
+  catch { s.className = 'status bad'; s.querySelector('span').textContent = 'Backend not running'; }
+})();
+</script>
+</body>
+</html>
