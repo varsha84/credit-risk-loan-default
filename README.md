@@ -1,4 +1,5 @@
 # Credit Risk Prediction: Loan Default
+**Models on Hugging Face:** https://huggingface.co/varsha84/credit-risk-loan-default-models
 
 Team project from the ReDI AI course (Varsha Verma and Jyoti Kumari).
 
