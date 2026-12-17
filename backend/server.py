@@ -3,11 +3,13 @@
 # Run from the main project folder:   python backend/server.py
 # It answers:  POST http://localhost:8000/api/check   (customer data in, risk result out)
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from predict import MODEL_NAMES, TEXT_COLUMNS, check_customer, load_models
 
-PORT = 8000
+PORT = int(os.environ.get('PORT', 8000))        # online (Render) gives us a port; on your PC it is 8000
+HOST = '0.0.0.0' if 'PORT' in os.environ else 'localhost'
 models, prep = load_models()
 
 # Limits for each number (the same as in the form on the page)
@@ -65,5 +67,5 @@ class Api(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    print(f'Backend is running: http://localhost:{PORT}   (stop with Ctrl+C)')
-    ThreadingHTTPServer(('localhost', PORT), Api).serve_forever()
+    print(f'Backend is running: http://{HOST}:{PORT}   (stop with Ctrl+C)')
+    ThreadingHTTPServer((HOST, PORT), Api).serve_forever()

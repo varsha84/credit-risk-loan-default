@@ -56,16 +56,26 @@
   button.test:hover { background: var(--navy2); }
   button.test:disabled { background: #7C8DA3; cursor: wait; }
 
-  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty { text-align: center; padding: 30px 24px; color: var(--muted); }
   .empty .icon { font-size: 44px; }
   .verdict { border-radius: 14px; padding: 20px 22px; display: flex; gap: 16px; align-items: center; }
   .verdict .sym { width: 58px; height: 58px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; color: #fff; }
   .verdict .label { font-size: 13px; text-transform: uppercase; letter-spacing: 1.3px; font-weight: 700; opacity: .85; }
   .verdict .big { font-size: 32px; font-weight: 800; line-height: 1.1; }
   .verdict .why { font-size: 14px; margin-top: 4px; }
-  .v-Low    { background: var(--green-soft); color: #145C3B; } .v-Low .sym { background: var(--green); }
-  .v-Medium { background: var(--amber-soft); color: #7A4F0A; } .v-Medium .sym { background: var(--amber); }
-  .v-High   { background: var(--red-soft);   color: #8E2A20; } .v-High .sym { background: var(--red); }
+  .v-Low    { background: #1E8E5A; color: #fff; }
+  .v-Medium { background: #D18A0E; color: #fff; }
+  .v-High   { background: #C0392B; color: #fff; }
+  .verdict .sym { background: #fff; }
+  .v-Low .sym { color: #1E8E5A; } .v-Medium .sym { color: #D18A0E; } .v-High .sym { color: #C0392B; }
+  .verdict .label { opacity: .9; }
+  .outs { display: grid; gap: 10px; margin-top: 18px; text-align: left; }
+  .out { display: flex; gap: 14px; align-items: center; border-radius: 12px; padding: 14px 16px; color: #fff; }
+  .out .sym { width: 40px; height: 40px; flex: none; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+  .out b { display: block; font-size: 16px; } .out span { font-size: 13px; opacity: .95; }
+  .o-Low { background: #1E8E5A; } .o-Low .sym { color: #1E8E5A; }
+  .o-Medium { background: #D18A0E; } .o-Medium .sym { color: #D18A0E; }
+  .o-High { background: #C0392B; } .o-High .sym { color: #C0392B; }
 
   .block { margin-top: 20px; }
   .block h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.3px; color: var(--muted); }
@@ -124,10 +134,14 @@
 
     <div id="result">
       <div class="card empty">
-        <div class="icon">📋</div>
         <h2>No result yet</h2>
         <p class="sub">Fill in the customer on the left and click <b>Test this customer</b>.<br>
-          Four models will each give an estimate, and you will see if they agree.</p>
+          Four models will each give an estimate. You will get one of three answers:</p>
+        <div class="outs">
+          <div class="out o-Low"><div class="sym">&#10003;</div><div><b>APPROVE</b><span>Low risk: up to 15% chance of not being repaid</span></div></div>
+          <div class="out o-Medium"><div class="sym">!</div><div><b>MANUAL REVIEW</b><span>Medium risk: 15% to 25%. A person looks at it</span></div></div>
+          <div class="out o-High"><div class="sym">&#10005;</div><div><b>DECLINE</b><span>High risk: above 25% chance of not being repaid</span></div></div>
+        </div>
       </div>
     </div>
   </div>
@@ -139,7 +153,10 @@
 </div>
 
 <script>
-const API = 'http://localhost:8000';          // the backend (backend/server.py)
+// The backend (backend/server.py): on your PC it is localhost, online it is the Render address.
+const ONLINE_API = 'https://YOUR-BACKEND-NAME.onrender.com';   // <- put your Render address here after deploy
+const ON_PC = ['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
+const API = ON_PC ? 'http://localhost:8000' : ONLINE_API;
 
 const DECISION = {
   Low:    { word: 'APPROVE',       symbol: '✓', risk: 'Low risk',    line: 'This loan looks safe. Most customers like this repay.' },
@@ -329,7 +346,8 @@ document.getElementById('form').addEventListener('submit', async e => {
     if (window.innerWidth <= 900) document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
   } catch (err) {
     document.getElementById('result').innerHTML = `<div class="card"><div class="error">` + (err instanceof TypeError
-      ? '<b>The backend is not running.</b><br>Open a terminal in the project folder and run <code>python backend/server.py</code>, then click Test again.'
+      ? (ON_PC ? '<b>The backend is not running.</b><br>Open a terminal in the project folder and run <code>python backend/server.py</code>, then click Test again.'
+               : '<b>The server is waking up.</b><br>The free server sleeps when nobody uses it. Wait about a minute, then click Test again.')
       : err.message) + `</div></div>`;
   }
   btn.disabled = false; btn.textContent = 'Test this customer';
@@ -337,6 +355,7 @@ document.getElementById('form').addEventListener('submit', async e => {
 
 (async () => {
   const s = document.getElementById('status');
+  if (!ON_PC) s.querySelector('span').textContent = 'Waking up the server… (up to a minute)';
   try { await fetch(API); s.className = 'status ok'; s.querySelector('span').textContent = 'Backend connected'; }
   catch { s.className = 'status bad'; s.querySelector('span').textContent = 'Backend not running'; }
 })();
